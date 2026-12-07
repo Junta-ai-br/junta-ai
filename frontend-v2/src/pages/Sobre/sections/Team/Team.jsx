@@ -1,5 +1,6 @@
 import teamMembers from "./teamMembers";
 
+import "../../../Landing/sections/Hero/Hero.css";
 import "./Team.css";
 
 function LinkedinIcon(props) {
@@ -79,13 +80,10 @@ function TeamCard({ member, featured = false }) {
 }
 
 function Team() {
-  const featuredMembers = teamMembers.slice(0, 4);
-
-  const regularMembers = [...teamMembers.slice(4).filter((member) => !member.virtual)].sort((a, b) =>
-    a.name.localeCompare(b.name, "pt-BR", {
-      sensitivity: "base",
-    }),
-  );
+  const currentNames = ["Danieli Dutra", "Daniel Ferreira", "Thais Rodrigues", "Simone Frez", "Jordan Fischer", "Larissa Gama"];
+  const currentMembers = currentNames.map((name) => teamMembers.find((member) => member.name === name));
+  const contributors = teamMembers.filter((member) => !member.virtual && !currentNames.includes(member.name))
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }));
 
   return (
     <section className="team" id="equipe">
@@ -93,31 +91,34 @@ function Team() {
         <header className="team__intro">
           <span className="team__eyebrow">Nossa equipe</span>
 
-          <h2 className="team__title">Quem faz o Junta.ai acontecer</h2>
+          <h2 className="team__title">Quem faz o Junta.ai acontecer.</h2>
 
           <p className="team__description">
-            Cada pessoa contribui com diferentes habilidades para transformar
-            a ideia em produto.
+            Diferentes talentos, perspectivas e experiências. Um propósito em comum.
           </p>
         </header>
 
-        <div className="team__featured">
-          {featuredMembers.map((member) => (
-            <TeamCard
-              key={member.name}
-              member={member}
-              featured
-            />
-          ))}
+        <div className="team__members">
+          {currentMembers.map((member) => <TeamCard key={member.name} member={member} featured />)}
         </div>
 
-        <div className="team__members">
-          {[...regularMembers, ...teamMembers.filter((member) => member.virtual)].map((member) => (
-            <TeamCard
-              key={member.name}
-              member={member}
-            />
-          ))}
+        <div className="team__contributors" aria-labelledby="mvp-contributors-title">
+          <h3 id="mvp-contributors-title" className="hero__badge"><span className="hero__badge-dot" aria-hidden="true" />Colaboradores do MVP</h3>
+          <p className="team__description">Nosso reconhecimento às pessoas que fizeram parte da primeira etapa do Junta.ai e contribuíram para a construção do nosso MVP.</p>
+          <ul className="team__contributors-list">
+            {contributors.map(({ name, role, avatar, linkedin, countryFlag }) => (
+              <li key={name}>
+                <img className="team__contributor-avatar" src={avatar} alt={`Avatar de ${name}`} width={48} height={48} loading="lazy" />
+                <div className="team__contributor-details">
+                <div className="team__contributor-name">
+                  <span>{name}{countryFlag && <> <img className="team-card__flag" src={countryFlag} alt="Bandeira do Chile" width={18} height={12} /></>}</span>
+                  {linkedin && linkedin !== "#" && <a href={linkedin} className="team-card__link" aria-label={`LinkedIn de ${name}`} target="_blank" rel="noopener noreferrer"><LinkedinIcon width={16} height={16} aria-hidden="true" /></a>}
+                </div>
+                <p>{role}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>

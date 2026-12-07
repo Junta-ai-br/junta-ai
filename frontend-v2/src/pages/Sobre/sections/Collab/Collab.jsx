@@ -51,15 +51,14 @@ function Collab() {
       <div className="collab__container">
         <div className="collab__intro">
           <h2 className="collab__title">
-            Um projeto
+            Um produto
             <br />
-            feito em conjunto
+            construído em conjunto.
           </h2>
 
           <p className="collab__description">
-            Diferentes talentos, uma mesma missão: criar um produto que une
-            tecnologia, experiência e segurança para transformar a relação com
-            o dinheiro.
+            Diferentes talentos, um mesmo propósito: unir tecnologia, experiência e
+            segurança para transformar a relação das pessoas com o dinheiro.
           </p>
         </div>
 

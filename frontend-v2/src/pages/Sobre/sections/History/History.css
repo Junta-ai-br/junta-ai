@@ -1,0 +1,29 @@
+.about-history { padding-bottom: clamp(6rem, 9vw, 8rem); }
+.about-history__container { width: min(1120px, calc(100% - 3rem)); margin: 0 auto; }
+.about-history__intro { max-width: 640px; margin: 0 auto var(--spacing-48); text-align: center; }
+.about-history__eyebrow { display: inline-flex; margin-bottom: var(--spacing-16); color: var(--brand-primary); font-size: var(--font-small); font-weight: var(--font-semibold); letter-spacing: .08em; text-transform: uppercase; }
+.about-history__intro h2 { margin: 0; color: var(--text-primary); font-size: clamp(1.75rem, 3vw, 2.25rem); font-weight: var(--font-bold); }
+.about-history p { color: var(--text-secondary); font-size: var(--font-body); line-height: var(--line-height-normal); margin: var(--spacing-12) 0 0; }
+.about-history__timeline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-32); padding: 0; margin: 0; list-style: none; }
+.about-history__timeline li { position: relative; min-width: 0; padding: var(--spacing-32); border: 2px solid transparent; isolation: isolate; overflow: hidden; contain: paint; border-radius: var(--radius-16); background: var(--surface); }
+.about-history h3 { margin: var(--spacing-12) 0 var(--spacing-16); color: var(--text-primary); font-size: var(--font-title); }
+@media (max-width: 992px) { .about-history__timeline { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .about-history__container { width: min(100% - 2rem, 420px); } .about-history__timeline li { padding: var(--spacing-24); } .about-history__intro { margin-bottom: var(--spacing-32); } }
+
+[data-theme="dark"] .about-history__eyebrow { color: var(--purple-300); }
+
+/* Same rotating gradient and 2px inset mask as the closing banner. */
+.about-history__timeline li::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: calc(var(--radius-16) - 2px);
+  background: var(--surface);
+  pointer-events: none;
+  z-index: 0;
+}
+.about-history__milestone-content { position: relative; z-index: 1; }
+[data-theme="light"] .about-history .hero__badge { color: var(--brand-accent-active); }
+@media (prefers-reduced-motion: reduce) {
+  .about-history__animated-border { transform: none !important; will-change: auto; }
+}

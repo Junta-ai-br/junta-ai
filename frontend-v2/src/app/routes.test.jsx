@@ -26,7 +26,7 @@ const privateRoutes = [
 const publicRoutes = [
   ["/", /Organizar sua vida financeira/],
   ["/planos", /Teste do seu jeito/],
-  ["/sobre", /11 pessoas/],
+  ["/sobre", /Tecnologia que aproxima/],
   ["/contato", /Conte no que podemos te ajudar/],
   ["/privacidade", /Política de Privacidade/],
   ["/termos", /^Termos de Uso$/],
