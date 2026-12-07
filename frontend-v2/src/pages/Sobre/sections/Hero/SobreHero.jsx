@@ -73,11 +73,11 @@ function SobreHero() {
           </span>
 
           <h1 className="sobre-hero__title">
-            11 pessoas. Diferentes histórias.
+            Tecnologia que aproxima.
             <br />
-            Um mesmo{" "}
+            Inteligência que{" "}
             <span className="sobre-hero__title-highlight">
-              desafio.
+              simplifica.
             </span>
           </h1>
 
@@ -88,9 +88,8 @@ function SobreHero() {
           </p>
 
           <p className="sobre-hero__paragraph">
-            Somos um grupo de desenvolvedores movidos por aprendizado, colaboração e
-            vontade de criar algo que realmente faça sentido na vida das
-            pessoas.
+            Unimos tecnologia, inteligência artificial e experiência do usuário para
+            tornar a organização financeira mais simples, acessível e humana.
           </p>
 
           <Link to="/" className="sobre-hero__back">

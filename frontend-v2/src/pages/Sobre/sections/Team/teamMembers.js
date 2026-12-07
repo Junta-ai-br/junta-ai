@@ -1,16 +1,16 @@
 import chileFlag from "../../../../assets/flags/chile.svg";
 import avatarJu from "../../../../assets/avatares/equipe/ava-ju.png";
-import avatarArtur from "../../../../assets/avatares/equipe/ava-artur.png";
-import avatarDaniel from "../../../../assets/avatares/equipe/ava-daniel.png";
-import avatarDanieli from "../../../../assets/avatares/equipe/ava-danieli.png";
-import avatarLari from "../../../../assets/avatares/equipe/ava-lari.png";
-import avatarSimone from "../../../../assets/avatares/equipe/ava-simone.png";
-import avatarRenan from "../../../../assets/avatares/equipe/ava-renan.png";
-import avatarCaio from "../../../../assets/avatares/equipe/ava-caio.png";
-import avatarJordan from "../../../../assets/avatares/equipe/ava-jordan.png";
-import avatarThais from "../../../../assets/avatares/equipe/ava-thais.png";
-import avatarMaria from "../../../../assets/avatares/equipe/ava-maria.png";
-import avatarRobert from "../../../../assets/avatares/equipe/ava-robert.png";
+import avatarArtur from "../../../../assets/avatares/equipe/ava-artur-about.webp";
+import avatarDaniel from "../../../../assets/avatares/equipe/ava-daniel-about.webp";
+import avatarDanieli from "../../../../assets/avatares/equipe/ava-danieli-about.webp";
+import avatarLari from "../../../../assets/avatares/equipe/ava-lari-about.webp";
+import avatarSimone from "../../../../assets/avatares/equipe/ava-simone-about.webp";
+import avatarRenan from "../../../../assets/avatares/equipe/ava-renan-about.webp";
+import avatarCaio from "../../../../assets/avatares/equipe/ava-caio-about.webp";
+import avatarJordan from "../../../../assets/avatares/equipe/ava-jordan-about.webp";
+import avatarThais from "../../../../assets/avatares/equipe/ava-thais-about.webp";
+import avatarMaria from "../../../../assets/avatares/equipe/ava-maria-about.webp";
+import avatarRobert from "../../../../assets/avatares/equipe/ava-robert-about.webp";
 
 const teamMembers = [
   // -------------------------------------------------------------------------
@@ -58,7 +58,7 @@ const teamMembers = [
     countryFlag: chileFlag,
     role: "Desenvolvimento Back-end • Integração • Banco de Dados",
     avatar: avatarArtur,
-    linkedin: "#",
+    linkedin: "https://www.linkedin.com/in/artur-alejandro-400850408",
     github: "https://github.com/gostodecachorros16-png",
   },
 

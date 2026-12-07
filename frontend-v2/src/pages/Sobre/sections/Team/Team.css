@@ -68,7 +68,7 @@
 
 .team__members {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--spacing-24);
   grid-auto-rows: 1fr;
 }
@@ -327,3 +327,23 @@
   height: auto;
   vertical-align: middle;
 }
+
+/* Compact recognition, subordinate to the current team. */
+.team__contributors { margin-top: var(--spacing-48); padding-top: var(--spacing-32); border-top: 1px solid var(--border); }
+.team__contributors h3 { margin: 0; }
+.team__contributors-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-24); padding: 0; margin: var(--spacing-24) 0 0; list-style: none; }
+.team__contributors-list li { display: flex; align-items: flex-start; gap: var(--spacing-12); min-width: 0; }
+.team__contributor-name { display: flex; align-items: center; gap: var(--spacing-8); color: var(--text-primary); font-size: var(--font-small); font-weight: var(--font-semibold); }
+.team__contributor-name .team-card__link { flex-shrink: 0; }
+.team__contributors-list p { margin: var(--spacing-4) 0 0; color: var(--brand-accent); font-size: var(--font-caption); line-height: var(--line-height-normal); }
+.team-card__link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+@media (max-width: 992px) { .team__contributors-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .team__contributors-list { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .team-card, .team-card__link { transition: none; } .team-card:hover, .team-card--featured:hover, .team-card__link:hover { transform: none; } }
+
+[data-theme="dark"] .team-card__role, [data-theme="dark"] .team__eyebrow { color: var(--purple-300); }
+
+.team__contributor-avatar { display: block; flex: 0 0 48px; width: 48px; height: 48px; border-radius: var(--radius-full); object-fit: contain; }
+.team__contributor-details { min-width: 0; }
+[data-theme="light"] .team__contributors .hero__badge,
+[data-theme="light"] .team__contributors-list p { color: var(--brand-accent-active); }
