@@ -17,19 +17,26 @@ describe("Planner contract and precision", () => {
     const input = snapshot(); input.historyContext = { income: 0, fixedExpenses: 0, totalExpenses: 10, available: -10, commitmentRate: 150.123456 };
     expect(simulationPayload(input).historyContext).toMatchObject({ income: 0, available: -10, commitmentRate: 150.1235 });
   });
-  it("accepts minimum cents, maximum safe amount and documented month limits", () => {
-    const input = snapshot(); input.goal.amount = MAX_PLANNER_AMOUNT; input.goal.deadlineMonths = 1200;
-    input.simulation = { monthlyAmount: 0.01, estimatedMonths: 12000 };
+  it("keeps the current cent minimum during compatibility preparation and caps new durations at 600", () => {
+    const input = snapshot(); input.goal.amount = 0.07; input.goal.deadlineMonths = 600;
+    input.simulation = { monthlyAmount: 0.01, estimatedMonths: 7 };
     expect(simulationPayload(input).monthlyAmount).toBe(0.01);
-    input.goal.amount = 0.01; expect(simulationPayload(input).goalAmount).toBe(0.01);
+    input.goal.amount = MAX_PLANNER_AMOUNT; input.simulation = { monthlyAmount: MAX_PLANNER_AMOUNT, estimatedMonths: 1 };
+    expect(simulationPayload(input).goalAmount).toBe(MAX_PLANNER_AMOUNT);
+  });
+  it("rejects a manipulated estimated duration even within the new horizon", () => {
+    const input = snapshot(); input.simulation = { monthlyAmount: 1, estimatedMonths: 600 };
+    expect(() => simulationPayload(input)).toThrow();
+    input.goal.amount = 0.07; input.simulation = { monthlyAmount: 0.01, estimatedMonths: 8 };
+    expect(() => simulationPayload(input)).toThrow();
   });
   it.each([0, -1, NaN, Infinity, 1.001, MAX_PLANNER_AMOUNT + 1, "1.00"])("rejects invalid input amounts without rounding %s", (value) => {
     const input = snapshot(); input.goal.amount = value; expect(() => simulationPayload(input)).toThrow();
   });
-  it.each([0, 1201, 1.5])("rejects invalid deadlines %s", (value) => {
+  it.each([0, 601, 1200, 1.5])("rejects invalid deadlines %s", (value) => {
     const input = snapshot(); input.goal.deadlineMonths = value; expect(() => simulationPayload(input)).toThrow();
   });
-  it.each([0, 12001, 1.5])("rejects invalid estimated months %s", (value) => {
+  it.each([0, 601, 12000, 1.5])("rejects invalid estimated months %s", (value) => {
     const input = snapshot(); input.simulation.estimatedMonths = value; expect(() => simulationPayload(input)).toThrow();
   });
   it.each(["", " ", "x".repeat(151)])("rejects invalid names", (value) => {

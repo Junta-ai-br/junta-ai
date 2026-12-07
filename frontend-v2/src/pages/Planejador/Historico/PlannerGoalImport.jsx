@@ -5,6 +5,8 @@ import { requirePlannerSession, assertPlannerSession, plannerErrorMessage } from
 import { normalizeMoney } from "@/services/financial-contracts";
 import { formatMoneyBRL } from "@/services/finance/signed-money";
 
+import { canImportPlannerSimulation, PLANNER_IMPORT_INELIGIBLE } from "@/services/planner/eligibility";
+
 export default function PlannerGoalImport({ simulation, disabled = false }) {
   const [open, setOpen] = useState(false);
   const [deadline, setDeadline] = useState("");
@@ -23,9 +25,13 @@ export default function PlannerGoalImport({ simulation, disabled = false }) {
     return () => { active.current = false; controller.current?.abort(); };
   }, []);
 
+  const eligible = canImportPlannerSimulation(simulation);
+  // Retrying an uncertain request must keep its original receipt key and body.
+  const blocked = !eligible && !uncertain && !busy;
+
   async function submit(event) {
     event.preventDefault();
-    if (!active.current || lock.current || imported || disabled || (requiresReimport && !confirmReimport)) return;
+    if (!active.current || lock.current || imported || disabled || (!eligible && !operation.current) || (requiresReimport && !confirmReimport)) return;
     lock.current = true; setBusy(true); setNotice(null);
     try {
       if (!operation.current) operation.current = { key: crypto.randomUUID(), generation: requirePlannerSession(),
@@ -63,17 +69,18 @@ export default function PlannerGoalImport({ simulation, disabled = false }) {
   }
 
   return <div className="planner-goal-import">
-    {!open && <button type="button" className="planner-history-card__details" disabled={disabled || imported} onClick={() => setOpen(true)}>Adicionar às minhas metas</button>}
+    {!open && <button type="button" className="planner-history-card__details" aria-describedby={blocked ? `planner-import-eligibility-${simulation.id}` : undefined} disabled={disabled || imported || blocked} onClick={() => setOpen(true)}>Adicionar às minhas metas</button>}
     {open && <form className="planner-goal-import__form" aria-label={`Importar ${simulation.goal.name} como meta`} onSubmit={submit}>
       <p>Adicionar <strong>{simulation.goal.name}</strong> às suas metas?</p>
       <p>Valor-alvo: <strong>{formatMoneyBRL(normalizeMoney(simulation.goal.amount))}</strong>. O progresso começará em zero.</p>
       <label>Vencimento (opcional)<input type="date" value={deadline} disabled={busy || uncertain} onChange={(event) => setDeadline(event.target.value)} /></label>
       {requiresReimport && <label className="planner-goal-import__consent"><input type="checkbox" checked={confirmReimport} disabled={busy || uncertain} onChange={(event) => setConfirmReimport(event.target.checked)} />Confirmo uma nova importação após a exclusão da meta anterior.</label>}
       <div className="planner-goal-import__buttons">
-        <button type="submit" className="planner-history-card__details" disabled={disabled || busy || (requiresReimport && !confirmReimport)}>{busy ? "Importando…" : uncertain ? "Retomar importação" : "Confirmar importação"}</button>
+        <button type="submit" className="planner-history-card__details" disabled={disabled || blocked || busy || (requiresReimport && !confirmReimport)}>{busy ? "Importando…" : uncertain ? "Retomar importação" : "Confirmar importação"}</button>
         <button type="button" className="planner-history-card__details" disabled={busy || uncertain} onClick={() => { setOpen(false); setDeadline(""); setConfirmReimport(false); setNotice(null); }}>Cancelar</button>
       </div>
     </form>}
+    {blocked && <p id={`planner-import-eligibility-${simulation.id}`} role="status">{PLANNER_IMPORT_INELIGIBLE}</p>}
     {notice && <p role={notice.success ? "status" : "alert"}>{notice.text}</p>}
     {(notice || imported) && <Link to="/assistente">Ver minhas metas no Assistente</Link>}
   </div>;

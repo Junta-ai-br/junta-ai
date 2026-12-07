@@ -1565,3 +1565,9 @@ Responsive
 .planner-result__financial-card > strong {
   font-size: 23px;
 }
+
+/* Preserve the existing insight layout and acqua identity for long scenarios. */
+.planner-result__insight--horizon {
+  border-color: color-mix(in srgb, var(--planner-accent) 30%, var(--planner-border));
+  background: color-mix(in srgb, var(--planner-accent) 7%, var(--planner-surface));
+}
