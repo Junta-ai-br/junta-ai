@@ -23,6 +23,9 @@ import { MAX_PLANNER_AMOUNT, savePlannerSimulation } from "@/services/planner/st
 import { loadPlannerTransactions } from "@/services/planner/transactions";
 import { assertPlannerSession, plannerErrorMessage, requirePlannerSession, usePlannerSessionKey } from "@/services/planner/session";
 
+import { estimatePlannerMonths, MAX_PLANNER_MONTHS, plannerAmount, plannerCents, plannerReferenceRange, recommendPlannerAmount } from "@/services/planner/calculations";
+import { PLANNER_HORIZON_MESSAGE } from "@/services/planner/eligibility";
+
 import "./Planejador.css";
 
 const PERIOD_OPTIONS = [
@@ -130,31 +133,35 @@ function buildHistoryAnalysis(transactions, period) {
 
   const incomeTotal = transactionsInRange
     .filter((transaction) => transaction.amount > 0)
-    .reduce((total, transaction) => total + transaction.amount, 0);
+    .reduce((total, transaction) => total + plannerCents(transaction.amount), 0n);
 
   const expenseTransactions = transactionsInRange.filter(
     (transaction) => transaction.amount < 0,
   );
 
   const expensesTotal = expenseTransactions.reduce(
-    (total, transaction) => total + Math.abs(transaction.amount),
-    0,
+    (total, transaction) => total - plannerCents(transaction.amount),
+    0n,
   );
 
   const fixedExpensesTotal = expenseTransactions
     .filter((transaction) => FIXED_EXPENSE_CATEGORIES.has(transaction.category))
-    .reduce((total, transaction) => total + Math.abs(transaction.amount), 0);
+    .reduce((total, transaction) => total - plannerCents(transaction.amount), 0n);
 
-  const income = incomeTotal / range.divisor;
-  const totalExpenses = expensesTotal / range.divisor;
-  const fixedExpenses = fixedExpensesTotal / range.divisor;
+  // loadPlannerTransactions bounds the sum of absolute cents to the technical cap.
+  const income = plannerAmount(incomeTotal) / range.divisor;
+  const totalExpenses = plannerAmount(expensesTotal) / range.divisor;
+  const fixedExpenses = plannerAmount(fixedExpensesTotal) / range.divisor;
 
-  const available = Math.max(income - totalExpenses, 0);
+  const capacityCents = incomeTotal > expensesTotal ? incomeTotal - expensesTotal : 0n;
+  const available = plannerAmount(capacityCents) / range.divisor;
 
   const commitmentRate = income > 0 ? (totalExpenses / income) * 100 : 0;
 
   return {
     hasData: true,
+    capacityCents,
+    capacityDivisor: range.divisor,
     income,
     fixedExpenses,
     totalExpenses,
@@ -187,10 +194,6 @@ function formatCurrency(value) {
     style: "currency",
     currency: "BRL",
   }).format(value);
-}
-
-function roundUpToCents(value) {
-  return Math.ceil(Number((value * 100).toFixed(8))) / 100;
 }
 
 export default function Planejador() {
@@ -280,7 +283,8 @@ function PlannerContent() {
       return 0;
     }
 
-    return numericGoalAmount / numericGoalDeadline;
+    if (!Number.isSafeInteger(numericGoalDeadline) || numericGoalAmount > MAX_PLANNER_AMOUNT) return 0;
+    return recommendPlannerAmount(numericGoalAmount, numericGoalDeadline);
   }, [numericGoalAmount, numericGoalDeadline]);
 
   const isWithoutHistory = form.period === "no_history";
@@ -309,34 +313,29 @@ function PlannerContent() {
     ? historyMonthlyCapacity
     : monthlyReference;
 
-  const simulationMin = useMemo(() => {
-    if (!planningMonthlyReference) {
-      return 0;
-    }
-
-    return Math.max(0.01, roundUpToCents(planningMonthlyReference * 0.2));
-  }, [planningMonthlyReference]);
-
-  const simulationMax = useMemo(() => {
-    if (!planningMonthlyReference) {
-      return 0;
-    }
-
-    return Math.max(simulationMin, roundUpToCents(planningMonthlyReference * 2));
-  }, [planningMonthlyReference, simulationMin]);
+  const referenceRange = useMemo(() => {
+    if (!planningMonthlyReference) return { min: 0, max: 0, initial: 0 };
+    return usesHistoryReference
+      ? plannerReferenceRange(historyAnalysis.capacityCents, historyAnalysis.capacityDivisor)
+      : plannerReferenceRange(plannerCents(numericGoalAmount), numericGoalDeadline);
+  }, [planningMonthlyReference, usesHistoryReference, historyAnalysis, numericGoalAmount, numericGoalDeadline]);
+  const simulationMin = referenceRange.min;
+  const simulationMax = referenceRange.max;
 
   const estimatedMonths = useMemo(() => {
     if (
       !numericGoalAmount ||
-      numericGoalAmount <= 0 ||
+      numericGoalAmount <= 0 || numericGoalAmount > MAX_PLANNER_AMOUNT ||
       !simulationAmount ||
       simulationAmount <= 0
     ) {
       return 0;
     }
 
-    return Math.ceil(numericGoalAmount / simulationAmount);
+    return estimatePlannerMonths(numericGoalAmount, simulationAmount);
   }, [numericGoalAmount, simulationAmount]);
+
+  const exceedsHorizon = estimatedMonths > MAX_PLANNER_MONTHS;
 
   const deadlineDifference =
     estimatedMonths > 0 ? estimatedMonths - numericGoalDeadline : 0;
@@ -381,9 +380,9 @@ function PlannerContent() {
     if (
       !form.goalDeadline ||
       !Number.isInteger(numericGoalDeadline) ||
-      numericGoalDeadline <= 0 || numericGoalDeadline > 1200
+      numericGoalDeadline <= 0 || numericGoalDeadline > MAX_PLANNER_MONTHS
     ) {
-      nextErrors.goalDeadline = "Informe um prazo de 1 a 1200 meses.";
+      nextErrors.goalDeadline = "Informe um prazo de 1 a 600 meses.";
     }
 
     setErrors(nextErrors);
@@ -401,10 +400,7 @@ function PlannerContent() {
     setIsSubmitting(true);
     invalidateSave();
 
-    const initialSimulation = Math.min(
-      Math.max(roundUpToCents(planningMonthlyReference), simulationMin),
-      simulationMax,
-    );
+    const initialSimulation = referenceRange.initial;
 
     window.clearTimeout(submissionTimer.current);
     submissionTimer.current = window.setTimeout(() => {
@@ -422,7 +418,7 @@ function PlannerContent() {
 
   const handleSaveSimulation = async () => {
     if (!showResult || !historyReady || isSubmitting || savedRef.current || savingRef.current || uncertainRef.current ||
-      simulationAmount <= 0 || estimatedMonths <= 0) return;
+      simulationAmount <= 0 || estimatedMonths <= 0 || exceedsHorizon || numericGoalDeadline > MAX_PLANNER_MONTHS) return;
     savingRef.current = true;
     setIsSaving(true);
     try {
@@ -778,7 +774,7 @@ function PlannerContent() {
                     id="goal-deadline"
                     type="number"
                     min="1"
-                    max="1200"
+                    max="600"
                     placeholder="12"
                     value={form.goalDeadline}
                     onChange={(event) =>
@@ -1183,24 +1179,25 @@ function PlannerContent() {
 
               {/* Insight do cenário */}
 
-              <article className="planner-result__insight">
+              <article className={`planner-result__insight${exceedsHorizon ? " planner-result__insight--horizon" : ""}`}>
                 <span className="planner-result__insight-eyebrow">
                   Insight do cenário
                 </span>
 
                 <h3 className="planner-result__insight-title">
-                  {deadlineDifference < 0
+                  {exceedsHorizon ? "Cada passo conta!" : deadlineDifference < 0
                     ? "Seu ritmo antecipa o prazo"
                     : deadlineDifference > 0
                       ? "Este ritmo pede mais tempo"
                       : "Seu ritmo acompanha o prazo"}
                 </h3>
 
-                <p aria-live="polite">{simulationDescription}</p>
+                <p id="planner-scenario-insight" aria-live="polite">{exceedsHorizon ? PLANNER_HORIZON_MESSAGE : simulationDescription}</p>
               </article>
               <div className="planner-result__actions">
+                {exceedsHorizon && <p id="planner-save-eligibility" role="status">Você pode continuar simulando. Para salvar este cenário, o prazo estimado deve ser de até 600 meses (50 anos).</p>}
                 {saveError && !writeUncertain && <p role="alert">{saveError}</p>}
-                <Button onClick={handleSaveSimulation} disabled={isSaved || isSubmitting || isSaving || writeUncertain || !historyReady}>
+                <Button onClick={handleSaveSimulation} aria-describedby={exceedsHorizon ? "planner-save-eligibility" : undefined} disabled={exceedsHorizon || isSaved || isSubmitting || isSaving || writeUncertain || !historyReady}>
                   <Save size={17} aria-hidden="true" />
                   {isSaving ? "Salvando…" : isSaved ? "Simulação salva" : "Salvar simulação"}
                 </Button>

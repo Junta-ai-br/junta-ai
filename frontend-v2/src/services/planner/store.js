@@ -1,3 +1,4 @@
+import { estimatePlannerMonths, MAX_PLANNER_AMOUNT, MAX_PLANNER_MONTHS } from "./calculations";
 import { resourcePath, resourceRequest } from "../resource-http";
 import { isTimestamp, isUuid } from "../financial-contracts";
 import { assertPlannerSession, requirePlannerSession } from "./session";
@@ -5,7 +6,7 @@ import { assertPlannerSession, requirePlannerSession } from "./session";
 export const PERIOD_LABELS = { current_month: "Mês atual", last_30_days: "Últimos 30 dias",
   last_3_months: "Média dos últimos 3 meses", no_history: "Sem histórico" };
 // Conservative Number range, shared with the existing financial contracts.
-export const MAX_PLANNER_AMOUNT = 9999999999.99;
+export { MAX_PLANNER_AMOUNT } from "./calculations";
 const invalid = () => Object.assign(new Error("Invalid planner values."), { code: "PLANNER_INVALID" });
 const integer = (value, max) => Number.isInteger(value) && value >= 1 && value <= max;
 
@@ -22,11 +23,12 @@ function context(value, derived) {
     [field, plannerDecimal(value[field], field === "commitmentRate" ? 4 : 2, { derived, negative: field === "available" })]));
 }
 
-function validatePayload(body) {
+function validatePayload(body, { legacy = false } = {}) {
   if (typeof body.goalName !== "string" || !body.goalName.trim() || body.goalName.length > 150
-    || !Object.hasOwn(PERIOD_LABELS, body.analysisBase) || !integer(body.deadlineMonths, 1200)
-    || !integer(body.estimatedMonths, 12000)) throw invalid();
+    || !Object.hasOwn(PERIOD_LABELS, body.analysisBase) || !integer(body.deadlineMonths, legacy ? 1200 : MAX_PLANNER_MONTHS)
+    || !integer(body.estimatedMonths, legacy ? 12000 : MAX_PLANNER_MONTHS)) throw invalid();
   if (plannerDecimal(body.goalAmount) < 0.01 || plannerDecimal(body.monthlyAmount) < 0.01) throw invalid();
+  if (!legacy && estimatePlannerMonths(body.goalAmount, body.monthlyAmount) !== body.estimatedMonths) throw invalid();
   context(body.historyContext, false);
   return true;
 }
@@ -44,7 +46,7 @@ export function simulationPayload(simulation) {
 }
 
 function validResponse(body) {
-  try { return !!body && isUuid(body.id) && isTimestamp(body.createdAt) && validatePayload(body); }
+  try { return !!body && isUuid(body.id) && isTimestamp(body.createdAt) && validatePayload(body, { legacy: true }); }
   catch { return false; }
 }
 

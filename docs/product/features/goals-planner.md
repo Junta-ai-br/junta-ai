@@ -29,3 +29,15 @@ Cenários baseados em histórico dependem das movimentações disponíveis. As e
 **Implementado** para simulação, histórico, criação de meta a partir de simulação e acompanhamento observados no código.
 
 [Voltar ao índice de funcionalidades](README.md).
+
+## 7. Preparação de compatibilidade do horizonte do Planner
+
+Esta entrega prepara o frontend para a evolução coordenada do Planner. Novas simulações salvas exigem prazo desejado e prazo estimado de até 600 meses (50 anos), com cálculo exato em centavos. A referência suficiente é arredondada para cima: para R$ 2.800,00 em 12 meses, R$ 233,34 por mês.
+
+Um cenário acima de 600 meses continua disponível para exploração, com seu prazo matemático completo, a orientação acolhedora “Cada passo conta!” e uma explicação visível de que não pode ser salvo como novo planejamento. A contribuição escolhida não é substituída para caber no horizonte.
+
+O histórico preserva os valores anteriores, incluindo contribuições a partir de R$ 0,01, prazo desejado até 1.200 meses e estimado até 12.000 meses. Consultar e excluir esses registros continua possível. Uma nova importação exige contribuição a partir de R$ 1,00, ambos os prazos até 600 meses e consistência matemática; registros incompatíveis orientam a criar uma nova simulação. Nenhum valor legado é recalculado ou corrigido durante a leitura.
+
+O contrato de comunicação com o backend permanece o existente. Retomadas de importação com resultado incerto preservam a chave e o conteúdo da tentativa original. A criação de simulação ou meta não registra um aporte nem aumenta o progresso financeiro.
+
+**Limite desta etapa:** o piso proporcional e a interação atual do slider permanecem; o novo campo monetário, o zero exploratório, a formatação compartilhada de prazos e o planejamento próprio na meta pertencem às entregas seguintes. O frontend ainda aceita o mínimo atual de R$ 0,01 para salvar cenários válidos nesta fase de compatibilidade. A aplicação autoritativa das novas regras no servidor será entregue na etapa de backend; esta preparação não representa proteção contra clientes manipulados.

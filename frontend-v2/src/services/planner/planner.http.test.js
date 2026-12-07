@@ -140,3 +140,32 @@ describe("Planner HTTP integration", () => {
     expect(calls).toHaveLength(1);
   });
 });
+
+it("reads mixed legacy records without recalculating them and permits authenticated deletion", async () => {
+  const legacy = { ...response, deadlineMonths: 1200, monthlyAmount: 0.01, estimatedMonths: 12000 };
+  const inconsistent = { ...response, id: "86870c4b-f8df-4eab-b3c2-de1738a07a4e", monthlyAmount: 0.01, estimatedMonths: 8, goalAmount: 0.07 };
+  handler = () => ({ status: 200, data: [legacy, inconsistent] });
+  const result = await store.loadPlannerSimulations();
+  expect(result[0]).toMatchObject({ goal: { deadlineMonths: 1200 }, simulation: { monthlyAmount: 0.01, estimatedMonths: 12000 } });
+  expect(result[1].simulation.estimatedMonths).toBe(8);
+  handler = () => ({ status: 204, data: "" });
+  await store.removePlannerSimulation(legacy.id);
+  expect(calls.at(-1).url).toBe(`/planner/simulations/${legacy.id}`);
+});
+
+it.each([
+  { goal: { ...simulation.goal, deadlineMonths: 601 } },
+  { simulation: { monthlyAmount: 1, estimatedMonths: 12000 } },
+  { simulation: { monthlyAmount: 1, estimatedMonths: 600 } },
+])("rejects invalid new writes before HTTP dispatch: %j", async changes => {
+  await expect(store.savePlannerSimulation({ ...simulation, ...changes })).rejects.toMatchObject({ code: "PLANNER_INVALID" });
+  expect(calls).toHaveLength(0);
+});
+
+it("keeps the previous backend wire contract for a valid boundary write", async () => {
+  handler = config => ({ status: 200, data: { ...JSON.parse(config.data), id, createdAt } });
+  const result = await store.savePlannerSimulation({ ...simulation, goal: { ...simulation.goal, amount: 600, deadlineMonths: 600 }, simulation: { monthlyAmount: 1, estimatedMonths: 600 } });
+  expect(result.simulation.estimatedMonths).toBe(600);
+  expect(JSON.parse(calls[0].data)).toMatchObject({ deadlineMonths: 600, estimatedMonths: 600, monthlyAmount: 1 });
+  expect(JSON.parse(calls[0].data)).not.toHaveProperty("planning");
+});

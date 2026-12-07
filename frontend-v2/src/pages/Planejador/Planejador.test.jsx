@@ -344,8 +344,49 @@ describe("Planner actions", () => {
     fireEvent.click(screen.getByRole("button", { name: /Criar planejamento/ }));
     expect(screen.getByText("Informe um nome de até 150 caracteres.")).toBeInTheDocument();
     expect(screen.getByText(/Informe um valor entre/)).toBeInTheDocument();
-    expect(screen.getByText("Informe um prazo de 1 a 1200 meses.")).toBeInTheDocument();
+    expect(screen.getByText("Informe um prazo de 1 a 600 meses.")).toBeInTheDocument();
     expect(view.container.querySelector("#goal-amount")).toHaveValue("999.999.999.999.999.999,99");
+    expect(savePlannerSimulation).not.toHaveBeenCalled();
+  });
+
+  it("explores above 600 months without changing the contribution, blocks POST and recovers at 600", async () => {
+    const view = await setup();
+    fireEvent.change(view.container.querySelector("#goal-deadline"), { target: { value: "600" } });
+    fireEvent.click(screen.getByRole("button", { name: /Criar planejamento/ }));
+    act(() => vi.advanceTimersByTime(400));
+    expect(screen.getByRole("slider")).toHaveValue("20");
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "4" } });
+    expect(view.container.querySelector(".planner-result__simulation-value")).toHaveTextContent("3000 meses");
+    expect(screen.getByRole("heading", { name: "Cada passo conta!" })).toBeInTheDocument();
+    expect(screen.getByText("Com essa contribuição mensal, seu objetivo ultrapassa nosso horizonte de planejamento de 50 anos. Que tal estabelecer metas intermediárias para avançar no seu próprio ritmo?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Salvar simulação" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Salvar simulação" })).toHaveAccessibleDescription(/continuar simulando/);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar simulação" }));
+    expect(savePlannerSimulation).not.toHaveBeenCalled();
+    expect(screen.getByRole("slider")).toHaveValue("4");
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "20" } });
+    expect(screen.queryByRole("heading", { name: "Cada passo conta!" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Salvar simulação" })).toBeEnabled();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Salvar simulação" })));
+    expect(records[0].simulation).toEqual({ monthlyAmount: 20, estimatedMonths: 600 });
+  });
+  it("uses exact cents for the reproduced small-value scenario while preserving the existing range", async () => {
+    const view = await setup();
+    fireEvent.change(view.container.querySelector("#goal-amount"), { target: { value: "7" } });
+    fireEvent.click(screen.getByRole("button", { name: /Criar planejamento/ }));
+    act(() => vi.advanceTimersByTime(400));
+    expect(screen.getByRole("slider")).toHaveValue("0.01");
+    expect(screen.getByRole("slider")).toHaveAttribute("min", "0.01");
+    expect(view.container.querySelector(".planner-result__simulation-value")).toHaveTextContent("7 meses");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Salvar simulação" })));
+    expect(records[0].simulation.estimatedMonths).toBe(7);
+  });
+  it.each([0, 601, 1200])("rejects new desired duration %s without changing the entry", async months => {
+    const view = await setup();
+    fireEvent.change(view.container.querySelector("#goal-deadline"), { target: { value: String(months) } });
+    fireEvent.click(screen.getByRole("button", { name: /Criar planejamento/ }));
+    expect(screen.getByText("Informe um prazo de 1 a 600 meses.")).toBeInTheDocument();
+    expect(view.container.querySelector("#goal-deadline")).toHaveValue(months);
     expect(savePlannerSimulation).not.toHaveBeenCalled();
   });
 });
