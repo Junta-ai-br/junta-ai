@@ -5,6 +5,19 @@ import GoalsCard from "./GoalsCard";
 const goal = { id: "g", name: "Viagem", targetAmount: "100.00", currentAmount: "25.00", status: "IN_PROGRESS", deadline: null };
 const model = (props = {}) => ({ owner: Symbol(), status: "success", goals: [goal], create: vi.fn().mockResolvedValue(true), remove: vi.fn(), reload: vi.fn().mockResolvedValue(), retry: vi.fn(), ...props });
 describe("goals card", () => {
+  it("only displays the original snapshot independently of balance and target", () => {
+    const view = render(<GoalsCard model={model()} />);
+    expect(screen.queryByText(/Planejamento original/)).not.toBeInTheDocument();
+    const planning = { monthlyAmount: "25.01", durationMonths: 61 };
+    view.rerender(<GoalsCard model={model({ goals: [{ ...goal, planning }] })} />);
+    expect(screen.getByText("Planejamento original: R$ 25,01 por mês durante 5 anos e 1 mês")).toBeInTheDocument();
+    const updated = { ...goal, planning, currentAmount: "50.00", targetAmount: "250.00", deadline: "2030-05-01" };
+    view.rerender(<GoalsCard model={model({ goals: [updated] })} />);
+    expect(screen.getByText("Faltam R$ 200,00")).toBeInTheDocument();
+    expect(screen.getByText("Planejamento original: R$ 25,01 por mês durante 5 anos e 1 mês")).toBeInTheDocument();
+    view.rerender(<GoalsCard model={model({ goals: [{ ...goal, planning: null }] })} />);
+    expect(screen.queryByText(/Planejamento original/)).not.toBeInTheDocument();
+  });
   it("shows remaining, percentage and funded deletion protection", () => {
     const data = model(); const view = render(<GoalsCard model={data} />);
     expect(screen.getByRole("heading", { name: "Minhas metas" })).toBeInTheDocument();

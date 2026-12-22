@@ -1,3 +1,4 @@
+import { formatPlannerDuration } from "@/services/planner/calculations";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { assertPlannerSession, plannerErrorMessage, requirePlannerSession, usePlannerSessionKey } from "@/services/planner/session";
 import {
@@ -252,10 +253,7 @@ function HistoryContent() {
                         <span>
                           Prazo:{" "}
                           <strong>
-                            {deadlineMonths || "—"}{" "}
-                            {deadlineMonths === 1
-                              ? "mês"
-                              : "meses"}
+                            {deadlineMonths ? formatPlannerDuration(deadlineMonths) : "—"}
                           </strong>
                         </span>
 
@@ -350,11 +348,7 @@ function HistoryContent() {
 
                         <strong>
                           {estimatedMonths
-                            ? `${estimatedMonths} ${
-                                estimatedMonths === 1
-                                  ? "mês"
-                                  : "meses"
-                              }`
+                            ? formatPlannerDuration(estimatedMonths)
                             : "—"}
                         </strong>
                       </div>

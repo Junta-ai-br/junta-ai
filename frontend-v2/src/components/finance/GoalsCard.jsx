@@ -1,3 +1,4 @@
+import { formatPlannerDuration } from "@/services/planner/calculations";
 import { useMemo, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { decimalToCents, formatMoneyBRL } from "@/services/finance/signed-money";
@@ -61,6 +62,10 @@ function GoalsContent({ model, waiting }) {
           <progress max="100" value={percent} aria-label={`Progresso de ${goal.name}`} />
           <div className="goals-card__amounts"><span>{formatMoneyBRL(goal.currentAmount)}</span><span>de {formatMoneyBRL(goal.targetAmount)}</span></div>
           <div className="goals-card__amounts"><span>Faltam {formatMoneyBRL(target > current ? target - current : 0n)}</span><span>{percent.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% concluído</span></div>
+          {typeof goal.planning?.monthlyAmount === "string" && /^(?:0|[1-9]\d{0,16})\.\d{2}$/.test(goal.planning.monthlyAmount)
+            && Number.isSafeInteger(goal.planning.durationMonths) && goal.planning.durationMonths > 0 && (
+              <small>Planejamento original: {formatMoneyBRL(goal.planning.monthlyAmount)} por mês durante {formatPlannerDuration(goal.planning.durationMonths)}</small>
+            )}
           <small>{goal.status === "COMPLETED" ? "Concluída" : goal.status === "CANCELLED" ? "Cancelada" : "Em andamento"}{goal.deadline ? ` · Prazo: ${goal.deadline.split("-").reverse().join("/")}` : ""}</small>
         </li>;
       })}</ul>}

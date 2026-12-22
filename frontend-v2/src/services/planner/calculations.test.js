@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from "vitest";
-import { estimatePlannerMonths, MAX_PLANNER_AMOUNT, MAX_PLANNER_CENTS, plannerAmount, plannerCents, plannerReferenceRange, recommendPlannerAmount } from "./calculations";
+import { formatPlannerDuration, estimatePlannerMonths, MAX_PLANNER_AMOUNT, MAX_PLANNER_CENTS, plannerAmount, plannerCents, plannerReferenceRange, recommendPlannerAmount } from "./calculations";
 import { canImportPlannerSimulation } from "./eligibility";
 
 describe("exact Planner arithmetic, independent of contribution policy", () => {
@@ -19,10 +19,10 @@ describe("exact Planner arithmetic, independent of contribution policy", () => {
   it.each([0, -1, 1.5, Infinity, Number.MAX_SAFE_INTEGER + 1])("rejects unsafe desired duration %s", value => {
     expect(() => recommendPlannerAmount(1, value)).toThrow();
   });
-  it("keeps rational bounds, current 20 percent floor and technical ceiling", () => {
-    expect(plannerReferenceRange(280000n, 12)).toEqual({ initial: 233.34, min: 46.67, max: 466.67 });
-    expect(plannerReferenceRange(400000n, 1)).toEqual({ initial: 4000, min: 800, max: 8000 });
-    expect(plannerReferenceRange(7n, 12)).toEqual({ initial: 0.01, min: 0.01, max: 0.02 });
+  it("keeps rational bounds, zero floor and technical ceiling", () => {
+    expect(plannerReferenceRange(280000n, 12)).toEqual({ initial: 233.34, min: 0, max: 466.67 });
+    expect(plannerReferenceRange(400000n, 1)).toEqual({ initial: 4000, min: 0, max: 8000 });
+    expect(plannerReferenceRange(7n, 12)).toEqual({ initial: 1, min: 0, max: 1 });
     expect(plannerReferenceRange(MAX_PLANNER_CENTS, 1).max).toBe(MAX_PLANNER_AMOUNT);
     expect(plannerAmount(MAX_PLANNER_CENTS)).toBe(MAX_PLANNER_AMOUNT);
     expect(plannerCents(MAX_PLANNER_AMOUNT)).toBe(MAX_PLANNER_CENTS);
@@ -51,4 +51,8 @@ describe("new import eligibility without rewriting historical scenarios", () => 
     expect(JSON.stringify(data)).toBe(before);
   });
   it("treats incomplete records as ineligible", () => expect(canImportPlannerSimulation(null)).toBe(false));
+});
+
+it.each([[1, "1 mês"], [59, "59 meses"], [60, "5 anos"], [61, "5 anos e 1 mês"], [602, "50 anos e 2 meses"]])("formats %i months", (months, label) => {
+  expect(formatPlannerDuration(months)).toBe(label);
 });

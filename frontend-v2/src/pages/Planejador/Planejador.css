@@ -1290,6 +1290,8 @@ Responsive
 }
 
 .planner-result__slider-question {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1299,13 +1301,6 @@ Responsive
   color: var(--planner-text-secondary);
   font-size: 12px;
   line-height: 1.4;
-}
-
-.planner-result__slider-value {
-  color: var(--planner-text);
-  font-size: 23px;
-  font-weight: 650;
-  line-height: 1.2;
 }
 
 .planner-result__slider-current {
@@ -1419,13 +1414,6 @@ Responsive
   font-weight: 650;
   letter-spacing: -0.025em;
   line-height: 1.2;
-}
-
-.planner-result__simulation-value span {
-  margin-left: 6px;
-  color: var(--planner-text-secondary);
-  font-size: 13px;
-  font-weight: var(--font-medium);
 }
 
 /* =========================================================

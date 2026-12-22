@@ -17,10 +17,12 @@ describe("Planner contract and precision", () => {
     const input = snapshot(); input.historyContext = { income: 0, fixedExpenses: 0, totalExpenses: 10, available: -10, commitmentRate: 150.123456 };
     expect(simulationPayload(input).historyContext).toMatchObject({ income: 0, available: -10, commitmentRate: 150.1235 });
   });
-  it("keeps the current cent minimum during compatibility preparation and caps new durations at 600", () => {
+  it("requires at least one real per month even for smaller goals and caps new durations at 600", () => {
     const input = snapshot(); input.goal.amount = 0.07; input.goal.deadlineMonths = 600;
     input.simulation = { monthlyAmount: 0.01, estimatedMonths: 7 };
-    expect(simulationPayload(input).monthlyAmount).toBe(0.01);
+    expect(() => simulationPayload(input)).toThrow();
+    input.simulation = { monthlyAmount: 1, estimatedMonths: 1 };
+    expect(simulationPayload(input).monthlyAmount).toBe(1);
     input.goal.amount = MAX_PLANNER_AMOUNT; input.simulation = { monthlyAmount: MAX_PLANNER_AMOUNT, estimatedMonths: 1 };
     expect(simulationPayload(input).goalAmount).toBe(MAX_PLANNER_AMOUNT);
   });

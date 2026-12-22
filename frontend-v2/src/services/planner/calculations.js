@@ -33,15 +33,19 @@ export function recommendPlannerAmount(goalAmount, deadlineMonths) {
   return plannerAmount(ceilDivide(plannerCents(goalAmount), BigInt(deadlineMonths)));
 }
 
-// Keep the current 20%-200% interaction until the full UX delivery. Compute
-// from the original rational reference, avoiding a double rounding of the bounds.
+export function formatPlannerDuration(months) {
+  if (months < 60) return months === 1 ? "1 mês" : months + " meses";
+  const years = Math.floor(months / 12) + " anos";
+  return months % 12 ? years + " e " + formatPlannerDuration(months % 12) : years;
+}
+
 export function plannerReferenceRange(numeratorCents, divisor) {
   if (typeof numeratorCents !== "bigint" || !Number.isSafeInteger(divisor) || divisor < 1) throw new RangeError("Invalid reference.");
   const denominator = BigInt(divisor);
   const cap = (cents) => plannerAmount(cents > MAX_PLANNER_CENTS ? MAX_PLANNER_CENTS : cents);
   return {
-    initial: cap(ceilDivide(numeratorCents, denominator)),
-    min: cap(ceilDivide(numeratorCents, denominator * 5n)),
-    max: cap(ceilDivide(numeratorCents * 2n, denominator)),
+    initial: Math.max(1, cap(ceilDivide(numeratorCents, denominator))),
+    min: 0,
+    max: Math.max(1, cap(ceilDivide(numeratorCents * 2n, denominator))),
   };
 }

@@ -27,7 +27,7 @@ function validatePayload(body, { legacy = false } = {}) {
   if (typeof body.goalName !== "string" || !body.goalName.trim() || body.goalName.length > 150
     || !Object.hasOwn(PERIOD_LABELS, body.analysisBase) || !integer(body.deadlineMonths, legacy ? 1200 : MAX_PLANNER_MONTHS)
     || !integer(body.estimatedMonths, legacy ? 12000 : MAX_PLANNER_MONTHS)) throw invalid();
-  if (plannerDecimal(body.goalAmount) < 0.01 || plannerDecimal(body.monthlyAmount) < 0.01) throw invalid();
+  if (plannerDecimal(body.goalAmount) < 0.01 || plannerDecimal(body.monthlyAmount) < (legacy ? 0.01 : 1)) throw invalid();
   if (!legacy && estimatePlannerMonths(body.goalAmount, body.monthlyAmount) !== body.estimatedMonths) throw invalid();
   context(body.historyContext, false);
   return true;

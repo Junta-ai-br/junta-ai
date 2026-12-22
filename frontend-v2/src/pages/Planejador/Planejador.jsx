@@ -23,7 +23,7 @@ import { MAX_PLANNER_AMOUNT, savePlannerSimulation } from "@/services/planner/st
 import { loadPlannerTransactions } from "@/services/planner/transactions";
 import { assertPlannerSession, plannerErrorMessage, requirePlannerSession, usePlannerSessionKey } from "@/services/planner/session";
 
-import { estimatePlannerMonths, MAX_PLANNER_MONTHS, plannerAmount, plannerCents, plannerReferenceRange, recommendPlannerAmount } from "@/services/planner/calculations";
+import { formatPlannerDuration, estimatePlannerMonths, MAX_PLANNER_MONTHS, plannerAmount, plannerCents, plannerReferenceRange, recommendPlannerAmount } from "@/services/planner/calculations";
 import { PLANNER_HORIZON_MESSAGE } from "@/services/planner/eligibility";
 
 import "./Planejador.css";
@@ -206,7 +206,8 @@ function PlannerContent() {
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showResult, setShowResult] = useState(false);
-  const [simulationAmount, setSimulationAmount] = useState(0);
+  const [chosenAmount, setChosenAmount] = useState(null);
+  const [expandedMax, setExpandedMax] = useState(0);
   const [isSaved, setIsSaved] = useState(false);
   const [saveError, setSaveError] = useState("");
   const savedRef = useRef(false);
@@ -243,7 +244,8 @@ function PlannerContent() {
     setForm(INITIAL_FORM);
     setErrors({});
     setShowResult(false);
-    setSimulationAmount(0);
+    setExpandedMax(0);
+    setChosenAmount(null);
     invalidateSave();
     window.scrollTo({ top: 0, behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
@@ -320,14 +322,16 @@ function PlannerContent() {
       : plannerReferenceRange(plannerCents(numericGoalAmount), numericGoalDeadline);
   }, [planningMonthlyReference, usesHistoryReference, historyAnalysis, numericGoalAmount, numericGoalDeadline]);
   const simulationMin = referenceRange.min;
-  const simulationMax = referenceRange.max;
+  const simulationAmount = chosenAmount ?? referenceRange.initial;
+  const simulationMax = Math.max(referenceRange.max, simulationAmount, expandedMax);
+  const invalidAmount = simulationAmount > 0 && simulationAmount < 1;
 
   const estimatedMonths = useMemo(() => {
     if (
       !numericGoalAmount ||
       numericGoalAmount <= 0 || numericGoalAmount > MAX_PLANNER_AMOUNT ||
       !simulationAmount ||
-      simulationAmount <= 0
+      simulationAmount < 1
     ) {
       return 0;
     }
@@ -336,6 +340,15 @@ function PlannerContent() {
   }, [numericGoalAmount, simulationAmount]);
 
   const exceedsHorizon = estimatedMonths > MAX_PLANNER_MONTHS;
+
+  const saveRestriction = simulationAmount === 0
+    ? "Para salvar, escolha uma contribuição mensal a partir de R$ 1,00."
+    : invalidAmount
+      ? "Informe R$ 0,00 para explorar ou pelo menos R$ 1,00 para contribuir."
+      : exceedsHorizon
+        ? "Você pode continuar simulando. Para salvar este cenário, o prazo estimado deve ser de até 600 meses (50 anos)."
+        : "";
+  const smallContribution = !saveRestriction && simulationAmount < referenceRange.initial;
 
   const deadlineDifference =
     estimatedMonths > 0 ? estimatedMonths - numericGoalDeadline : 0;
@@ -346,6 +359,7 @@ function PlannerContent() {
     window.clearTimeout(submissionTimer.current);
     setIsSubmitting(false);
     setShowResult(false);
+    setExpandedMax(0);
     invalidateSave();
     setForm((current) => ({
       ...current,
@@ -400,25 +414,23 @@ function PlannerContent() {
     setIsSubmitting(true);
     invalidateSave();
 
-    const initialSimulation = referenceRange.initial;
-
     window.clearTimeout(submissionTimer.current);
     submissionTimer.current = window.setTimeout(() => {
-      setSimulationAmount(initialSimulation);
       setShowResult(true);
       setIsSubmitting(false);
     }, 400);
   };
 
-  const handleSimulationChange = (event) => {
+  const handleSimulationChange = (amount) => {
     if (savingRef.current) return;
     invalidateSave();
-    setSimulationAmount(Number(event.target.value));
+    setExpandedMax(Math.max(simulationMax, amount));
+    setChosenAmount(amount);
   };
 
   const handleSaveSimulation = async () => {
     if (!showResult || !historyReady || isSubmitting || savedRef.current || savingRef.current || uncertainRef.current ||
-      simulationAmount <= 0 || estimatedMonths <= 0 || exceedsHorizon || numericGoalDeadline > MAX_PLANNER_MONTHS) return;
+      saveRestriction || estimatedMonths <= 0 || numericGoalDeadline > MAX_PLANNER_MONTHS) return;
     savingRef.current = true;
     setIsSaving(true);
     try {
@@ -454,26 +466,23 @@ function PlannerContent() {
   };
 
   const simulationDescription = useMemo(() => {
-    if (!estimatedMonths) {
-      return "";
-    }
+    if (simulationAmount === 0) return "Tudo bem começar quando for possível. Neste momento, você não precisa assumir um compromisso mensal. Quando sua realidade financeira permitir, poderá retomar seu planejamento.";
+    if (invalidAmount) return "";
+    if (exceedsHorizon) return PLANNER_HORIZON_MESSAGE;
+    if (smallContribution) return "Cada passo conta. Mesmo começando com pouco, você já está construindo o caminho para alcançar sua meta. Você pode ajustar esse valor conforme sua realidade mudar.";
 
     if (deadlineDifference < 0) {
       const monthsBeforeDeadline = Math.abs(deadlineDifference);
 
-      return `Nesse cenário, você alcançaria sua meta ${monthsBeforeDeadline} ${
-        monthsBeforeDeadline === 1 ? "mês" : "meses"
-      } antes do prazo escolhido.`;
+      return `Nesse cenário, você alcançaria sua meta ${formatPlannerDuration(monthsBeforeDeadline)} antes do prazo escolhido.`;
     }
 
     if (deadlineDifference > 0) {
-      return `Nesse cenário, você precisaria de mais ${
-        deadlineDifference === 1 ? "1 mês" : `${deadlineDifference} meses`
-      } além do prazo escolhido para alcançar a meta.`;
+      return `Nesse cenário, você precisaria de mais ${formatPlannerDuration(deadlineDifference)} além do prazo escolhido para alcançar a meta.`;
     }
 
     return "O cenário simulado está alinhado ao prazo escolhido para esta meta.";
-  }, [estimatedMonths, deadlineDifference]);
+  }, [simulationAmount, invalidAmount, exceedsHorizon, smallContribution, deadlineDifference]);
 
   const historyInsight = useMemo(() => {
     if (isWithoutHistory) {
@@ -535,9 +544,7 @@ function PlannerContent() {
       viability: canReachDeadline
         ? `Para alcançar ${formatCurrency(
             numericGoalAmount,
-          )} em ${numericGoalDeadline} ${
-            numericGoalDeadline === 1 ? "mês" : "meses"
-          }, a referência seria ${formatCurrency(
+          )} em ${formatPlannerDuration(numericGoalDeadline)}, a referência seria ${formatCurrency(
             required,
           )} por mês. O histórico selecionado indica uma margem média de ${formatCurrency(
             available,
@@ -839,9 +846,7 @@ function PlannerContent() {
 
                 <strong>
                   {numericGoalDeadline > 0
-                    ? `${numericGoalDeadline} ${
-                        numericGoalDeadline === 1 ? "mês" : "meses"
-                      }`
+                    ? formatPlannerDuration(numericGoalDeadline)
                     : "Não definido"}
                 </strong>
               </div>
@@ -922,8 +927,7 @@ function PlannerContent() {
                   <span className="planner-result__metric-label">Prazo</span>
 
                   <strong className="planner-result__metric-value">
-                    {numericGoalDeadline}{" "}
-                    {numericGoalDeadline === 1 ? "mês" : "meses"}
+                    {formatPlannerDuration(numericGoalDeadline)}
                   </strong>
 
                   <span className="planner-result__metric-description">
@@ -1131,17 +1135,24 @@ function PlannerContent() {
                         Quanto você conseguiria guardar por mês?
                       </span>
 
-                      <strong className="planner-result__slider-value">
-                        {formatCurrency(simulationAmount)}
-                      </strong>
+                      <label className="planner-field__money">
+                        <span>R$</span>
+                        <input
+                          aria-label="Contribuição mensal em reais"
+                          inputMode="numeric"
+                          value={formatCurrencyInput(simulationAmount.toFixed(2))}
+                          onChange={(event) => {
+                            const amount = parseCurrency(formatCurrencyInput(event.target.value));
+                            if (amount <= MAX_PLANNER_AMOUNT) handleSimulationChange(amount);
+                          }}
+                          aria-invalid={invalidAmount}
+                          aria-describedby={saveRestriction ? "planner-save-eligibility" : undefined}
+                        />
+                      </label>
                     </div>
 
                     <span className="planner-result__slider-current">
-                      {usesHistoryReference
-                        ? "Margem identificada: "
-                        : "Referência atual: "}
-
-                      {formatCurrency(planningMonthlyReference)}
+                      Sugestão inicial: {formatCurrency(referenceRange.initial)}
                     </span>
                   </div>
 
@@ -1152,7 +1163,10 @@ function PlannerContent() {
                     max={simulationMax}
                     step="0.01"
                     value={simulationAmount}
-                    onChange={handleSimulationChange}
+                    onChange={(event) => handleSimulationChange(Number(event.target.value))}
+                    aria-valuetext={formatCurrency(simulationAmount)}
+                    aria-invalid={invalidAmount}
+                    aria-describedby={saveRestriction ? "planner-save-eligibility" : undefined}
                     aria-label="Valor mensal para simulação"
                   />
 
@@ -1169,8 +1183,7 @@ function PlannerContent() {
                       </span>
 
                       <strong className="planner-result__simulation-value">
-                        {estimatedMonths}{" "}
-                        <span>{estimatedMonths === 1 ? "mês" : "meses"}</span>
+                        {estimatedMonths ? formatPlannerDuration(estimatedMonths) : "—"}
                       </strong>
                     </div>
                   </div>
@@ -1185,19 +1198,22 @@ function PlannerContent() {
                 </span>
 
                 <h3 className="planner-result__insight-title">
-                  {exceedsHorizon ? "Cada passo conta!" : deadlineDifference < 0
+                  {simulationAmount === 0 ? "No seu tempo"
+                    : invalidAmount ? "Confira a contribuição mensal"
+                    : exceedsHorizon ? "Cada passo conta!"
+                    : smallContribution ? "Um passo de cada vez" : deadlineDifference < 0
                     ? "Seu ritmo antecipa o prazo"
                     : deadlineDifference > 0
                       ? "Este ritmo pede mais tempo"
                       : "Seu ritmo acompanha o prazo"}
                 </h3>
 
-                <p id="planner-scenario-insight" aria-live="polite">{exceedsHorizon ? PLANNER_HORIZON_MESSAGE : simulationDescription}</p>
+                <p id="planner-scenario-insight" aria-live="polite">{simulationDescription}</p>
               </article>
               <div className="planner-result__actions">
-                {exceedsHorizon && <p id="planner-save-eligibility" role="status">Você pode continuar simulando. Para salvar este cenário, o prazo estimado deve ser de até 600 meses (50 anos).</p>}
+                {saveRestriction && <p id="planner-save-eligibility" role="status">{saveRestriction}</p>}
                 {saveError && !writeUncertain && <p role="alert">{saveError}</p>}
-                <Button onClick={handleSaveSimulation} aria-describedby={exceedsHorizon ? "planner-save-eligibility" : undefined} disabled={exceedsHorizon || isSaved || isSubmitting || isSaving || writeUncertain || !historyReady}>
+                <Button onClick={handleSaveSimulation} aria-describedby={saveRestriction ? "planner-save-eligibility" : undefined} disabled={Boolean(saveRestriction) || isSaved || isSubmitting || isSaving || writeUncertain || !historyReady}>
                   <Save size={17} aria-hidden="true" />
                   {isSaving ? "Salvando…" : isSaved ? "Simulação salva" : "Salvar simulação"}
                 </Button>
