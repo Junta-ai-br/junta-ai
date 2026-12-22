@@ -48,6 +48,79 @@ describe("Planner actions", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
   });
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+  it("distinguishes zero, invalid cents, horizon and encouragement without changing the choice", async () => {
+    const view = await setup();
+    const input = screen.getByLabelText("Contribuição mensal em reais");
+    const save = screen.getByRole("button", { name: "Salvar simulação" });
+    const enter = value => fireEvent.change(input, { target: { value } });
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "0" } });
+    expect(input).toHaveValue("0,00");
+    expect(screen.getByText(/Tudo bem começar/)).toBeInTheDocument();
+    expect(save).toBeDisabled();
+    enter("99");
+    expect(input).toHaveValue("0,99");
+    expect(input).toHaveAccessibleDescription(/pelo menos/);
+    expect(save).toBeDisabled();
+    expect(screen.queryByText(/horizonte de planejamento/)).not.toBeInTheDocument();
+    enter("100");
+    expect(screen.getByText(/horizonte de planejamento/)).toBeInTheDocument();
+    expect(save).toBeDisabled();
+    enter("2001");
+    expect(screen.getByText(/Mesmo começando com pouco/)).toBeInTheDocument();
+    expect(save).toBeEnabled();
+    fireEvent.change(view.container.querySelector("#goal-amount"), { target: { value: "100" } });
+    fireEvent.click(screen.getByRole("button", { name: /Criar planejamento/ }));
+    act(() => vi.advanceTimersByTime(400));
+    expect(screen.getByRole("slider")).toHaveValue("20.01");
+    expect(screen.queryByText(/Mesmo começando com pouco/)).not.toBeInTheDocument();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Salvar simulação" })));
+    expect(records[0].simulation).toEqual({ monthlyAmount: 20.01, estimatedMonths: 1 });
+  });
+
+  it("keeps the expanded scale while sliding and preserves zero until a new simulation", async () => {
+    const view = await setup();
+    const slider = () => screen.getByRole("slider");
+    const input = () => screen.getByLabelText("Contribuição mensal em reais");
+    const change = (element, value) => fireEvent.change(element, { target: { value } });
+    const simulate = () => {
+      fireEvent.click(screen.getByRole("button", { name: /Criar planejamento/ }));
+      act(() => vi.advanceTimersByTime(400));
+    };
+
+    change(input(), "345067");
+    expect(slider()).toHaveValue("3450.67");
+    change(slider(), "2400.01");
+    expect(input()).toHaveValue("2.400,01");
+    expect(slider()).toHaveAttribute("max", "3450.67");
+    change(slider(), "0");
+    expect(slider()).toHaveAttribute("max", "3450.67");
+    change(view.container.querySelector("#goal-deadline"), "24");
+    simulate();
+    expect(slider()).toHaveValue("0");
+    expect(input()).toHaveValue("0,00");
+    expect(screen.getByRole("button", { name: "Salvar simulação" })).toBeDisabled();
+
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    fireEvent.click(screen.getByRole("button", { name: "Nova simulação" }));
+    fireEvent.click(screen.getByRole("button", { name: /Sem histórico/ }));
+    change(view.container.querySelector("#goal-name"), "Viagem");
+    change(view.container.querySelector("#goal-amount"), "60601");
+    change(view.container.querySelector("#goal-deadline"), "12");
+    simulate();
+    expect(slider()).toHaveValue("50.51");
+    expect(slider()).toHaveAttribute("max", "101.01");
+  });
+
+  it("blocks the first cent beyond the 600-month horizon", async () => {
+    const view = await setup();
+    fireEvent.change(view.container.querySelector("#goal-amount"), { target: { value: "60601" } });
+    fireEvent.click(screen.getByRole("button", { name: /Criar planejamento/ }));
+    act(() => vi.advanceTimersByTime(400));
+    fireEvent.change(screen.getByLabelText("Contribuição mensal em reais"), { target: { value: "101" } });
+    expect(view.container.querySelector(".planner-result__simulation-value")).toHaveTextContent("50 anos e 1 mês");
+    expect(screen.getByRole("button", { name: "Salvar simulação" })).toBeDisabled();
+  });
+
   it("saves only explicitly, snapshots the slider and prevents repeated clicks", async () => {
     await setup();
     expect(loadPlannerSimulations()).toEqual([]);
@@ -137,9 +210,9 @@ describe("Planner actions", () => {
     fireEvent.change(view.container.querySelector("#goal-deadline"), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: /Criar planejamento/ }));
     act(() => vi.advanceTimersByTime(400));
-    expect(screen.getByRole("slider")).toHaveValue("0.01");
+    expect(screen.getByRole("slider")).toHaveValue("1");
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Salvar simulação" })); });
-    expect(loadPlannerSimulations()[0].simulation).toEqual({ monthlyAmount: 0.01, estimatedMonths: 1 });
+    expect(loadPlannerSimulations()[0].simulation).toEqual({ monthlyAmount: 1, estimatedMonths: 1 });
   });
   it.each([
     { reference: [2026, 9, 19], from: "2026-09-20", to: "2026-10-19", before: "2026-09-19", after: "2026-10-20" },
@@ -356,7 +429,7 @@ describe("Planner actions", () => {
     act(() => vi.advanceTimersByTime(400));
     expect(screen.getByRole("slider")).toHaveValue("20");
     fireEvent.change(screen.getByRole("slider"), { target: { value: "4" } });
-    expect(view.container.querySelector(".planner-result__simulation-value")).toHaveTextContent("3000 meses");
+    expect(view.container.querySelector(".planner-result__simulation-value")).toHaveTextContent("250 anos");
     expect(screen.getByRole("heading", { name: "Cada passo conta!" })).toBeInTheDocument();
     expect(screen.getByText("Com essa contribuição mensal, seu objetivo ultrapassa nosso horizonte de planejamento de 50 anos. Que tal estabelecer metas intermediárias para avançar no seu próprio ritmo?")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Salvar simulação" })).toBeDisabled();
@@ -370,16 +443,16 @@ describe("Planner actions", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Salvar simulação" })));
     expect(records[0].simulation).toEqual({ monthlyAmount: 20, estimatedMonths: 600 });
   });
-  it("uses exact cents for the reproduced small-value scenario while preserving the existing range", async () => {
+  it("keeps zero accessible even for a seven-cent goal", async () => {
     const view = await setup();
     fireEvent.change(view.container.querySelector("#goal-amount"), { target: { value: "7" } });
     fireEvent.click(screen.getByRole("button", { name: /Criar planejamento/ }));
     act(() => vi.advanceTimersByTime(400));
-    expect(screen.getByRole("slider")).toHaveValue("0.01");
-    expect(screen.getByRole("slider")).toHaveAttribute("min", "0.01");
-    expect(view.container.querySelector(".planner-result__simulation-value")).toHaveTextContent("7 meses");
+    expect(screen.getByRole("slider")).toHaveValue("1");
+    expect(screen.getByRole("slider")).toHaveAttribute("min", "0");
+    expect(view.container.querySelector(".planner-result__simulation-value")).toHaveTextContent("1 mês");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Salvar simulação" })));
-    expect(records[0].simulation.estimatedMonths).toBe(7);
+    expect(records[0].simulation.estimatedMonths).toBe(1);
   });
   it.each([0, 601, 1200])("rejects new desired duration %s without changing the entry", async months => {
     const view = await setup();

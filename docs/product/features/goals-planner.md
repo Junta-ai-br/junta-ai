@@ -30,9 +30,9 @@ Cenários baseados em histórico dependem das movimentações disponíveis. As e
 
 [Voltar ao índice de funcionalidades](README.md).
 
-## 7. Preparação de compatibilidade do horizonte do Planner
+## 7. Contribuições inclusivas e horizonte do Planner
 
-Esta entrega prepara o frontend para a evolução coordenada do Planner. Novas simulações salvas exigem prazo desejado e prazo estimado de até 600 meses (50 anos), com cálculo exato em centavos. A referência suficiente é arredondada para cima: para R$ 2.800,00 em 12 meses, R$ 233,34 por mês.
+Novas simulações salvas exigem prazo desejado e prazo estimado de até 600 meses (50 anos), com cálculo exato em centavos. A referência suficiente é arredondada para cima: para R$ 2.800,00 em 12 meses, R$ 233,34 por mês.
 
 Um cenário acima de 600 meses continua disponível para exploração, com seu prazo matemático completo, a orientação acolhedora “Cada passo conta!” e uma explicação visível de que não pode ser salvo como novo planejamento. A contribuição escolhida não é substituída para caber no horizonte.
 
@@ -40,4 +40,14 @@ O histórico preserva os valores anteriores, incluindo contribuições a partir 
 
 O contrato de comunicação com o backend permanece o existente. Retomadas de importação com resultado incerto preservam a chave e o conteúdo da tentativa original. A criação de simulação ou meta não registra um aporte nem aumenta o progresso financeiro.
 
-**Limite desta etapa:** o piso proporcional e a interação atual do slider permanecem; o novo campo monetário, o zero exploratório, a formatação compartilhada de prazos e o planejamento próprio na meta pertencem às entregas seguintes. O frontend ainda aceita o mínimo atual de R$ 0,01 para salvar cenários válidos nesta fase de compatibilidade. A aplicação autoritativa das novas regras no servidor será entregue na etapa de backend; esta preparação não representa proteção contra clientes manipulados.
+A sugestão inicial usa a margem positiva do histórico disponível com receita ou, na ausência dela, o valor do objetivo dividido pelo prazo desejado. Arredonde a sugestão para cima em centavos, com mínimo de R$ 1,00. O slider começa em zero e acompanha o campo monetário editável. Ao editar parâmetros, preserve o valor escolhido explicitamente, inclusive zero. Uma nova simulação começa com a sugestão atual.
+
+Aplique nesta ordem as orientações para a contribuição mensal.
+
+1. **Zero** permite apenas exploração, sem estimativa, salvamento ou importação. “Tudo bem começar quando for possível. Neste momento, você não precisa assumir um compromisso mensal. Quando sua realidade financeira permitir, poderá retomar seu planejamento.”
+2. **R$ 0,01 a R$ 0,99** é uma entrada inválida. Sinalize o mínimo sem arredondar nem salvar. A partir de R$ 1,00 são permitidos centavos.
+3. **Acima de 600 meses estimados**, mantenha “Cada passo conta!” e “Com essa contribuição mensal, seu objetivo ultrapassa nosso horizonte de planejamento de 50 anos. Que tal estabelecer metas intermediárias para avançar no seu próprio ritmo?”
+4. **Contribuição válida abaixo da sugestão atual**, com estimativa de até 600 meses, recebe o incentivo “Cada passo conta. Mesmo começando com pouco, você já está construindo o caminho para alcançar sua meta. Você pode ajustar esse valor conforme sua realidade mudar.”
+5. **Demais casos** comparam o prazo estimado com o desejado.
+
+Apresente durações a partir de 60 meses em anos e meses, omitindo o restante zero. No card de Metas, mostre o planejamento original somente a partir de `planning.monthlyAmount` e `planning.durationMonths` retornados pelo Backend. Não derive valores do saldo, do prazo desejado ou da simulação de origem. A exclusão da simulação não altera a meta.

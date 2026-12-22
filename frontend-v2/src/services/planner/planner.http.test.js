@@ -155,6 +155,8 @@ it("reads mixed legacy records without recalculating them and permits authentica
 
 it.each([
   { goal: { ...simulation.goal, deadlineMonths: 601 } },
+  { goal: { ...simulation.goal, amount: 0.99 }, simulation: { monthlyAmount: 0.99, estimatedMonths: 1 } },
+  { simulation: { monthlyAmount: 0, estimatedMonths: 1 } },
   { simulation: { monthlyAmount: 1, estimatedMonths: 12000 } },
   { simulation: { monthlyAmount: 1, estimatedMonths: 600 } },
 ])("rejects invalid new writes before HTTP dispatch: %j", async changes => {
