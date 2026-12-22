@@ -14,7 +14,7 @@ A branch `main` reúne as alterações integradas após revisão e as verificaç
 
 A integração não comprova, por si só, validação completa ou disponibilidade em produção. Esses estados exigem evidências próprias.
 
-> **Nunca desenvolva diretamente na `main`.**
+> **Nunca desenvolva nem faça push diretamente na `main`.** No fluxo ordinário, são proibidos force push e bypass de proteções.
 
 ---
 
@@ -65,7 +65,7 @@ O fetch atualiza referências sem integrar mudanças à branch atual. Combine a 
 
 # ✅ Commits
 
-Faça commits pequenos e frequentes.
+Respeite o escopo autorizado em cada etapa, inclusive nos checkpoints. Uma revisão local termina com o diff, antes do staging. Quando autorizados, faça commits pequenos e frequentes. Use Git local para commits e push e preserve a autoria legítima.
 
 Um commit deve representar uma pequena etapa concluída.
 
@@ -109,7 +109,7 @@ chore: atualiza dependências
 
 # 📌 Checkpoints
 
-Sempre que finalizar uma etapa importante do projeto, faça um commit antes de iniciar alterações maiores.
+Quando a tarefa incluir commits, registre cada etapa importante antes de iniciar alterações maiores.
 
 Exemplos:
 
@@ -123,6 +123,14 @@ Caso uma implementação futura apresente problemas, será muito mais fácil ret
 
 ---
 
+# Validações por risco
+
+Execute todas as verificações aplicáveis ao risco antes da entrega. Um gate crítico impedido bloqueia a homologação correspondente. Para interface, verifique também navegação por teclado, foco, rótulos e contraste nos fluxos afetados.
+
+Mantenha ao menos 70% de cobertura de linhas do código de aplicação elegível do Frontend e preserve limites superiores existentes. Monitore ramificações separadamente. Teste os caminhos críticos independentemente da cobertura global. Não reduza injustificadamente a cobertura nem enfraqueça testes, instrumentação ou controles de segurança para obter aprovação.
+
+---
+
 # 📤 Push
 
 Antes de enviar sua branch para o GitHub, confira:
@@ -132,6 +140,8 @@ Antes de enviar sua branch para o GitHub, confira:
 - Para documentação: conteúdo, links e `git diff --check` verificados; não exigir build ou suíte completa sem necessidade
 - Somente os arquivos pretendidos incluídos no commit, sem segredos ou materiais internos
 - Commit realizado
+
+Confira os gatilhos antes do push. A autorização para publicar a PR inclui apenas os previews automáticos habituais que não afetem produção nem dados persistentes.
 
 Depois envie sua branch:
 
@@ -143,7 +153,7 @@ git push origin nome-da-branch
 
 # 🔀 Pull Request
 
-Quando sua funcionalidade estiver pronta, abra um **Pull Request (PR)** para solicitar a integração com a `main`.
+Quando a publicação estiver autorizada, use exclusivamente o GitHub CLI (`gh`) autenticado para criar, atualizar e comentar PRs. Se o CLI ou a autenticação estiver indisponível, interrompa a publicação sem recorrer a conectores.
 
 Antes de criar o PR:
 
@@ -158,7 +168,7 @@ Ao abrir o Pull Request, escreva uma descrição simples informando:
 - O que foi alterado
 - O que deve ser testado (quando necessário)
 
-Após a aprovação, o código poderá ser integrado à `main`.
+Merge, deploy além dos previews autorizados, migrations persistentes, mudanças de infraestrutura e ações destrutivas exigem autorização explícita. Para produção, a autorização deve vir da liderança ou de responsável formalmente designado.
 
 ---
 
