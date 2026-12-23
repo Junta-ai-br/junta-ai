@@ -11,6 +11,14 @@ import './Landing.css';
 export default function Landing() {
   return (
     <>
+      <aside className="service-notice" aria-labelledby="service-notice-title">
+        <strong id="service-notice-title">Estamos trabalhando para voltar!</strong>
+        <p>
+          O Junta.ai está temporariamente indisponível. Nossa equipe já está
+          trabalhando para restabelecer o acesso à plataforma o mais breve possível.
+        </p>
+        <p>Pedimos desculpas pelo transtorno e agradecemos a sua compreensão. 💜</p>
+      </aside>
       <Hero />
       <Problem />
       <Solution />

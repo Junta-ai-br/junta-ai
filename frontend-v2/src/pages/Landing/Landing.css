@@ -7,3 +7,23 @@
 .cta {
   scroll-margin-top: 160px;
 }
+
+.service-notice {
+  display: grid;
+  gap: var(--spacing-8);
+  padding: var(--spacing-16) max(var(--spacing-24), calc(50% - 42ch));
+  border-block: 1px solid var(--warning);
+  background-color: var(--warning-surface);
+  color: var(--text-primary);
+  font-size: var(--font-body);
+  line-height: var(--line-height-normal);
+}
+
+.service-notice strong {
+  font-size: var(--font-subtitle);
+  font-weight: var(--font-bold);
+}
+
+.service-notice + .hero {
+  padding-block-start: var(--spacing-32);
+}
