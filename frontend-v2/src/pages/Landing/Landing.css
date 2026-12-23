@@ -19,6 +19,11 @@
   line-height: var(--line-height-normal);
 }
 
+[data-theme="dark"] .service-notice {
+  background-color: var(--surface);
+  border-color: var(--border-strong);
+}
+
 .service-notice strong {
   font-size: var(--font-subtitle);
   font-weight: var(--font-bold);
