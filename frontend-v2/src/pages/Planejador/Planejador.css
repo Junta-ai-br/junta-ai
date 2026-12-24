@@ -17,6 +17,7 @@ Visual orientado pela linguagem editorial da Landing.
   --planner-text-muted: var(--text-muted);
 
   min-height: 100vh;
+  padding-top: clamp(1.5rem, 3vw, 2.5rem);
   background: var(--planner-bg);
   color: var(--planner-text);
 }
