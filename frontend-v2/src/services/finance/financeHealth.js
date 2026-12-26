@@ -1,3 +1,4 @@
+import { isMonthlyBalance } from "./monthlyBalance";
 import { resourceRequest, requireDate } from "../resource-http";
 import { FinancialContractError, isObject } from "../financial-contracts";
 import { normalizeSignedMoney } from "./signed-money";
@@ -24,13 +25,16 @@ export function isOfficialHealthScore(value, period) {
 export function decodeDashboard(raw) {
   if (typeof raw !== "string") throw new FinancialContractError("Expected dashboard JSON.");
   JSON.parse(raw);
+  let depth = 0;
   let monetary = false;
-  return JSON.parse(raw.replace(/"(?:\\.|[^"\\])*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|null/g, (token, offset) => {
+  return JSON.parse(raw.replace(/"(?:\\.|[^"\\])*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|null|true|false|[{}[\]]/g, (token, offset) => {
     if (monetary) {
       monetary = false;
       return token === "null" ? token : JSON.stringify(normalizeSignedMoney(token));
     }
-    if (token.startsWith('"') && /^\s*:/.test(raw.slice(offset + token.length))) {
+    if (token === "{" || token === "[") depth++;
+    if (token === "}" || token === "]") depth--;
+    if (depth === 1 && token.startsWith('"') && /^\s*:/.test(raw.slice(offset + token.length))) {
       monetary = ["totalIncome", "totalExpense", "balance", "saved", "availableBalance", "totalTracked"].includes(JSON.parse(token));
     }
     return token;
@@ -40,14 +44,27 @@ export function decodeDashboard(raw) {
 /** Consume a canonical backend result only when its period and totals match the complete panel read. */
 export async function loadOfficialHealthScore(period, summary, options = {}) {
   requireDate(period.from); requireDate(period.to);
+  let methodology;
   const dashboard = await resourceRequest("get", "/dashboard", {
     ...options, params: period, transformResponse: decodeDashboard,
-    validate: (value) => isObject(value) && value.from === period.from && value.to === period.to
-      && ["totalIncome", "totalExpense", "balance"].every((key) => typeof value[key] === "string")
-      && normalizeSignedMoney(value.totalIncome) === summary.income
-      && normalizeSignedMoney(value.totalExpense) === summary.expenses
-      && normalizeSignedMoney(value.balance) === summary.balance
-      && isOfficialHealthScore(value.healthScore, period),
+    validate: (value) => {
+      if (isObject(value)) {
+        methodology = Object.hasOwn(value, "monthlyBalanceScore")
+          ? value.monthlyBalanceScore?.methodology : value.healthScore?.methodology;
+      }
+      return isObject(value) && value.from === period.from && value.to === period.to
+        && ["totalIncome", "totalExpense", "balance"].every((key) => typeof value[key] === "string")
+        && normalizeSignedMoney(value.totalIncome) === summary.income
+        && normalizeSignedMoney(value.totalExpense) === summary.expenses
+        && normalizeSignedMoney(value.balance) === summary.balance
+        && (Object.hasOwn(value, "monthlyBalanceScore")
+          ? value.monthlyBalanceScore === null || isMonthlyBalance(value.monthlyBalanceScore, period, summary)
+          : isOfficialHealthScore(value.healthScore, period));
+    },
+  }).catch(error => {
+    if (error?.code === "ERR_API_RESPONSE") error.methodology = methodology;
+    throw error;
   });
+  if (Object.hasOwn(dashboard, "monthlyBalanceScore")) return Object.freeze(dashboard.monthlyBalanceScore);
   return Object.freeze({ ...dashboard.healthScore });
 }

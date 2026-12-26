@@ -34,3 +34,51 @@
 [data-theme="light"] .financial-health .financial-health__status { color: var(--health-light-color); }
 [data-theme="light"] .financial-health .financial-health__bar { background: var(--surface-elevated); }
 [data-theme="light"] .financial-health .financial-health__bar span { background: var(--health-light-color); }
+
+.financial-health { overflow-wrap: anywhere; min-width: 0; }
+.financial-health button { white-space: normal; }
+.financial-health--monthly .financial-health__heading svg { flex: none; }
+.financial-health--monthly .financial-health__heading h2 { line-height: 1.4; }
+.financial-health--monthly .financial-health__top { flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.financial-health--monthly .financial-health__bar,
+.financial-health--monthly .financial-health__bar span { border-radius: 0; }
+.financial-health__metrics {
+  display: grid;
+  gap: 0.5rem;
+  font-size: var(--font-small);
+  margin: 0;
+}
+.financial-health__metrics > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+}
+.financial-health__metrics dd {
+  max-width: 100%;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-semibold);
+}
+.financial-health__details {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.5rem;
+}
+.financial-health__details button {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-align: left;
+  color: var(--purple-300);
+  font-size: var(--font-small);
+  font-weight: var(--font-semibold);
+}
+[data-theme="light"] .financial-health__details button { color: var(--brand-primary); }
+.financial-health__details button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.financial-health__details svg { flex: none; }
+.financial-health__details button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.financial-health__details .financial-health__metrics { padding-block: 0.25rem 0.5rem; }

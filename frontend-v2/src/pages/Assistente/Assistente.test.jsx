@@ -370,3 +370,32 @@ describe("canonical Health Score in the assistant", () => {
     expect(screen.getByText("No caminho certo")).toBeInTheDocument();
   });
 });
+
+it("renders the monthly dashboard contract alongside the canonical panel", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date("2026-12-15T15:00:00Z"));
+    const records = [transaction({ amount: "1000.00" }), transaction({
+      id: userMessage.id, type: "EXPENSE", amount: "800.00", description: "Despesa",
+    })];
+    api.defaults.adapter = async config => {
+      if (config.url === "/transactions") return response(config, page(records));
+      if (config.url !== "/dashboard") return financialResponse(config) ?? response(config, []);
+      const raw = dashboard(config, "1000.00", "800.00");
+      const monthly = {
+        methodology: "monthly-balance-v1", ...currentCivilMonth(), timeZone: "America/Sao_Paulo",
+        calculatedAt: new Date().toISOString(), asOf: "2026-12-15",
+        status: "CALCULATED", reason: null, score: 60, balanceState: "SURPLUS",
+        income: "1000.00", expenses: "800.00", balance: "200.00", commitmentPct: "80.00", marginPct: "20.00",
+      };
+      raw.data = raw.data.slice(0, -1) + ',"monthlyBalanceScore":' + JSON.stringify(monthly) + '}';
+      return raw;
+    };
+    mount();
+    expect(await screen.findByRole("progressbar")).toHaveAttribute("aria-valuenow", "60");
+    expect(screen.getByText("80,00%")).toBeVisible();
+    expect(screen.getByRole("region", { name: "Resumo financeiro" })).toBeVisible();
+  } finally {
+    vi.useRealTimers();
+  }
+});
