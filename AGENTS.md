@@ -11,3 +11,5 @@
 - **Documentação** — siga o [guia de organização documental](docs/documentation-guide.md).
 
 Execute os gates aplicáveis e relate escopo, fontes, diff, resultados e impedimentos. Pare na etapa autorizada.
+
+Aplique a orientação institucional “Eficiência operacional e consumo de tokens”, disponível no índice de engenharia da fonte institucional autorizada. Consulte apenas as fontes pertinentes, reutilize evidências e dimensione a investigação e a validação pelo risco, sem omitir gates críticos.
